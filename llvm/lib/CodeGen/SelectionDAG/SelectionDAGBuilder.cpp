@@ -3922,7 +3922,6 @@ void SelectionDAGBuilder::visitSelect(const User &I) {
       case SPNB_RETURNS_NAN: break;
       case SPNB_RETURNS_OTHER:
         Opc = ISD::FMINIMUMNUM;
-        Flags.setNoSignedZeros(true);
         break;
       case SPNB_RETURNS_ANY:
         if (TLI.isOperationLegalOrCustom(ISD::FMINNUM, VT) ||
@@ -3941,7 +3940,6 @@ void SelectionDAGBuilder::visitSelect(const User &I) {
       case SPNB_RETURNS_NAN: break;
       case SPNB_RETURNS_OTHER:
         Opc = ISD::FMAXIMUMNUM;
-        Flags.setNoSignedZeros(true);
         break;
       case SPNB_RETURNS_ANY:
         if (TLI.isOperationLegalOrCustom(ISD::FMAXNUM, VT) ||
@@ -3973,6 +3971,12 @@ void SelectionDAGBuilder::visitSelect(const User &I) {
       LHSVal = getValue(LHS);
       RHSVal = getValue(RHS);
       BaseOps.clear();
+
+      // This only matches if the order of -0.0 and 0.0 doesn't matter, so a
+      // min/max can have nsz. A select that is kept can't: there nsz also
+      // allows flipping the sign of a zero operand.
+      if (Opc == ISD::FMINIMUMNUM || Opc == ISD::FMAXIMUMNUM)
+        Flags.setNoSignedZeros(true);
     }
 
     if (IsUnaryAbs) {
